@@ -299,6 +299,12 @@
         if (msg.includes('vm') || msg.includes('transporte') || msg.includes('frete')) {
             return 'VM TRANSPORTES? ESSE EU RESPEITO! ROOOAAAR!';
         }
+        if (msg.includes('segredo')) {
+            return 'SEGREDO DESBLOQUEADO: A SUCATA LEMBRA DE TUDO!';
+        }
+        if (msg.includes('matrix')) {
+            return 'VOCÊ ENCONTROU O GLITCH NA MATRIZ... MAS ELA TAMBÉM TE ENCONTROU.';
+        }
 
         const frases = [
             'ROOOAAAR-ZIIIMB!!!',
@@ -334,6 +340,31 @@
         }, 250);
     }
     document.getElementById('chatForm').addEventListener('submit', enviarMensagem);
+
+    const codigoKonami = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
+    let progressoCodigoKonami = 0;
+    let codigoKonamiDesbloqueado = false;
+    document.addEventListener('keydown', event => {
+        if (document.activeElement === inputEl) {
+            progressoCodigoKonami = 0;
+            return;
+        }
+
+        const tecla = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+        if (tecla === codigoKonami[progressoCodigoKonami]) {
+            progressoCodigoKonami++;
+            if (progressoCodigoKonami === codigoKonami.length) {
+                progressoCodigoKonami = 0;
+                if (!codigoKonamiDesbloqueado) {
+                    codigoKonamiDesbloqueado = true;
+                    SFX.glitch();
+                    appendMessage('bot', 'CÓDIGO KONAMI DESBLOQUEADO! VOCÊ É DO CLUBE DOS ZUMBIS!');
+                }
+            }
+        } else {
+            progressoCodigoKonami = tecla === codigoKonami[0] ? 1 : 0;
+        }
+    });
 </script>
 </body>
 </html>
