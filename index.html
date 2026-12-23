@@ -125,8 +125,6 @@
     let typingNoiseTimer = null;
     let evolutionLevel = 1;
     const MAX_EVOLUTION = 4;
-    const chatMemory = [];
-    const MEMORY_LIMIT = 8;
     const chatContainer = document.getElementById('chatContainer');
     const inputEl = document.getElementById('chatInput');
     const sendBtn = document.getElementById('chatSendBtn');
@@ -225,10 +223,6 @@
     document.addEventListener('pointerdown', initAudio, { once: true });
     document.addEventListener('keydown', initAudio, { once: true });
 
-    function addToMemory(role, text) {
-        chatMemory.push({ role, text });
-        if (chatMemory.length > MEMORY_LIMIT) chatMemory.shift();
-    }
     function appendMessage(role, text) {
         const msg = document.createElement('div');
         msg.className = `chat-message ${role === 'bot' ? 'bot' : 'user'}`;
@@ -264,13 +258,11 @@
         SFX.evolve();
         const message = `Despertando... ${chooseRugido()} (Nível: ${evolutionLevel})`;
         appendMessage('bot', message);
-        addToMemory('bot', message);
     }
     function rugir() {
         SFX.roar();
         const message = chooseRugido();
         appendMessage('bot', message);
-        addToMemory('bot', message);
     }
     document.getElementById('wakeBtn').addEventListener('click', despertar);
     document.getElementById('roarBtn').addEventListener('click', rugir);
@@ -288,36 +280,37 @@
         if (/\b(tchau|adeus|flw)\b/.test(t)) return 'bye';
         return 'unknown';
     }
-    function generateLocalResponse(intent, userText) {
-        switch (intent) {
-            case 'greet': return 'ROOOAAAR! Olá, humano reciclador. Quer despertar o monstro?';
-            case 'wake':
-                evolutionLevel = Math.min(MAX_EVOLUTION, evolutionLevel + 1);
-                updateEvolution();
-                return `Despertando... ${chooseRugido()} (Nível: ${evolutionLevel})`;
-            case 'evolution': return `O Grokzomborg está no nível ${evolutionLevel}. Toque para evoluir!`;
-            case 'lore': return 'Grokzomborg nasceu do lixo e da vontade de salvar o planeta. Ele evolui com interação.';
-            case 'chords': return 'Acordes cósmicos: Cm7 — Am7 — Dm7. Experimente tocar em loop!';
-            case 'recycle': return 'Recicle: separe plástico, vidro e metal. Cada ação conta. 🌱';
-            case 'glitch': return 'Glitch ativado! *BZZZZT* O caos cósmico está à solta!';
-            case 'help': return 'Diga: “despertar”, “lore”, “acordes”, “evolução” ou apenas diga olá!';
-            case 'bye': return 'Até mais! Que o caos reciclado te acompanhe.';
-            default:
-                if (userText.length < 20 && /\?$/.test(userText.trim())) return 'Pergunta interessante... Eu respondo melhor sobre reciclagem, evolução e glitches!';
-                return chooseRugido();
+    let ultimaFraseAleatoria = null;
+    function responderGrokzomborg(texto) {
+        const msg = texto.toLowerCase();
+
+        if (msg.includes('oi') || msg.includes('ola') || msg.includes('olá')) {
+            return 'ROOOAAAR-ZIIIMB!!! QUEM OUSA DESPERTAR O GROKZOMBORG?';
         }
+        if (msg.includes('nome')) {
+            return 'EU SOU GROKZOMBORG! GLITCH É MEU SOBRENOME!';
+        }
+        if (msg.includes('despertar') || msg.includes('acorda')) {
+            return 'DESPERTANDO... O CAOS RECICLADO ESTÁ DE VOLTA!';
+        }
+        if (msg.includes('tchau')) {
+            return 'VOLTANDO PRA SUCATA... MAS EU VOLTO!';
+        }
+        if (msg.includes('vm') || msg.includes('transporte') || msg.includes('frete')) {
+            return 'VM TRANSPORTES? ESSE EU RESPEITO! ROOOAAAR!';
+        }
+
+        const frases = [
+            'ROOOAAAR-ZIIIMB!!!',
+            'DESPERTE O CAOS RECICLADO!',
+            'GLITCH É MEU SOBRENOME!',
+            'MINHA SUCATA TÁ COÇANDO... FALA DE NOVO!'
+        ];
+        const opcoes = frases.filter(frase => frase !== ultimaFraseAleatoria);
+        ultimaFraseAleatoria = opcoes[Math.floor(Math.random() * opcoes.length)];
+        return ultimaFraseAleatoria;
     }
-    async function callGrokzomborgApi(messages) {
-        const response = await fetch('/api/chat', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages })
-        });
-        if (!response.ok) throw new Error(`API indisponível: ${response.status}`);
-        const data = await response.json();
-        const reply = data.reply || data.response || (data.message && data.message.content);
-        if (!reply) throw new Error('A API não retornou uma resposta.');
-        return reply;
-    }
-    async function enviarMensagem(event) {
+    function enviarMensagem(event) {
         event.preventDefault();
         const mensagem = inputEl.value.trim();
         if (!mensagem) return;
@@ -326,30 +319,21 @@
         if (intent === 'glitch') SFX.glitch();
         if (intent === 'wake') SFX.evolve();
         appendMessage('user', mensagem);
-        addToMemory('user', mensagem);
         inputEl.value = '';
         inputEl.disabled = true;
         sendBtn.disabled = true;
         showTyping(true);
-        try {
-            let response;
-            try {
-                response = await callGrokzomborgApi(chatMemory.slice(-8));
-            } catch (_) {
-                response = `${generateLocalResponse(intent, mensagem)} (modo local)`;
-            }
+        window.setTimeout(() => {
+            const response = responderGrokzomborg(mensagem);
             appendMessage('bot', response);
-            addToMemory('bot', response);
             SFX.receive();
-        } finally {
             showTyping(false);
             inputEl.disabled = false;
             sendBtn.disabled = false;
             inputEl.focus();
-        }
+        }, 250);
     }
     document.getElementById('chatForm').addEventListener('submit', enviarMensagem);
-    addToMemory('bot', 'ROOOAAAR-ZIIIMB!!! Bem-vindo ao caos!');
 </script>
 </body>
 </html>
